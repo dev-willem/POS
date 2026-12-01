@@ -31,7 +31,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-A API Flask e a interface sobem em `http://127.0.0.1:5000`. A interface não consome a API Flask: desde o Frontend v.5 ela usa o JSON Server (porta 3000, veja [Interface web](#interface-web)), e o Flask só serve os arquivos estáticos, já que módulos ES não carregam via `file://`.
+A API Flask e a interface sobem em `http://127.0.0.1:5000`. A interface pode usar o JSON Server (porta 3000, padrão) ou a própria API Flask/SQLite pelas rotas `/api` (veja [Interface web](#interface-web)); o Flask também serve os arquivos estáticos, já que módulos ES não carregam via `file://`.
 
 ### Endpoints
 
@@ -83,11 +83,11 @@ npm run api
 python app.py
 ```
 
-Abra `http://127.0.0.1:5000/`. Se o JSON Server não estiver em execução, as páginas exibem a mensagem de que não foi possível comunicar com a API.
+Abra `http://127.0.0.1:5000/`. Para usar a API Flask + SQLite no lugar do JSON Server, basta o `python app.py` e abrir `http://127.0.0.1:5000/?api=flask` (a escolha fica salva no navegador; `?api=json` volta ao JSON Server). As rotas `/api/corridas`, `/api/professores` e `/api/checkpoints` do Flask têm o mesmo formato do JSON Server (`id`, `corridaId`, `professorId`; `GET`, `POST`, `PATCH`, `DELETE`) e gravam em `banco.db`. Se o backend escolhido não estiver em execução, as páginas exibem a mensagem de que não foi possível comunicar com a API.
 
 - Para conferir a API: `curl http://localhost:3000/corridas` ou abra a mesma URL no navegador.
 - O JSON Server grava as alterações em [`db.json`](db.json). Para voltar aos dados iniciais: `git checkout db.json`.
-- Qualquer servidor de arquivos estáticos serve no lugar do Flask. O endereço da API fica em `URL_BASE`, em [`frontend/js/api/http.js`](frontend/js/api/http.js).
+- Qualquer servidor de arquivos estáticos serve no lugar do Flask. O endereço da API (`URL_BASE`) fica em [`frontend/js/api/http.js`](frontend/js/api/http.js).
 
 ```
 frontend/

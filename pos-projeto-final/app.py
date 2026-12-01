@@ -2,7 +2,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, g, jsonify, request
+from flask import Flask, abort, g, jsonify, request
 
 BASE_DIR = Path(__file__).resolve().parent
 DATABASE = BASE_DIR / "banco.db"
@@ -29,6 +29,10 @@ def close_db(exception=None):
 def init_db():
     with sqlite3.connect(DATABASE) as db:
         db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        # banco criado antes da coluna status existir
+        colunas = [c[1] for c in db.execute("PRAGMA table_info(corrida)")]
+        if "status" not in colunas:
+            db.execute("ALTER TABLE corrida ADD COLUMN status TEXT NOT NULL DEFAULT 'Criada'")
 
 
 def row_to_dict(row):
@@ -349,6 +353,97 @@ def remover_passagem(id_passagem):
     db = get_db()
     db.execute("DELETE FROM passagem WHERE id_passagem = ?", (id_passagem,))
     db.commit()
+    return "", 204
+
+
+# ------------------------------------------------- API do frontend (/api)
+# Mesmo formato do JSON Server (id, corridaId, professorId...), gravando no SQLite.
+# O frontend usa estas rotas com ?api=flask.
+
+RECURSOS = {
+    "corridas": ("corrida", "id_corrida", {"nome": "nome", "status": "status"}),
+    "professores": ("professor", "id_professor", {"nome": "nome"}),
+    "checkpoints": ("checkpoint", "id_checkpoint", {
+        "numero": "numero", "corridaId": "id_corrida", "professorId": "id_professor"}),
+}
+
+
+def recurso_api(nome):
+    if nome not in RECURSOS:
+        abort(404)
+    return RECURSOS[nome]
+
+
+def linha_api(linha, id_col, campos):
+    return {"id": linha[id_col], **{campo: linha[col] for campo, col in campos.items()}}
+
+
+def buscar_api(db, tabela, id_col, campos, id_):
+    linha = db.execute(f"SELECT * FROM {tabela} WHERE {id_col} = ?", (id_,)).fetchone()
+    if linha is None:
+        abort(404)
+    return jsonify(linha_api(linha, id_col, campos))
+
+
+@app.route("/api/<recurso>", methods=["GET"])
+def api_listar(recurso):
+    tabela, id_col, campos = recurso_api(recurso)
+    linhas = get_db().execute(f"SELECT * FROM {tabela}").fetchall()
+    return jsonify([linha_api(l, id_col, campos) for l in linhas])
+
+
+@app.route("/api/<recurso>/<int:id_>", methods=["GET"])
+def api_obter(recurso, id_):
+    tabela, id_col, campos = recurso_api(recurso)
+    return buscar_api(get_db(), tabela, id_col, campos, id_)
+
+
+@app.route("/api/<recurso>", methods=["POST"])
+def api_criar(recurso):
+    tabela, id_col, campos = recurso_api(recurso)
+    dados = request.get_json() or {}
+    colunas = [col for campo, col in campos.items() if campo in dados]
+    db = get_db()
+    try:
+        cursor = db.execute(
+            f"INSERT INTO {tabela} ({', '.join(colunas)}) VALUES ({', '.join('?' * len(colunas))})",
+            [dados[campo] for campo in campos if campo in dados])
+        db.commit()
+    except sqlite3.IntegrityError as erro:
+        return jsonify({"erro": str(erro)}), 400
+    resposta = buscar_api(db, tabela, id_col, campos, cursor.lastrowid)
+    resposta.status_code = 201
+    return resposta
+
+
+@app.route("/api/<recurso>/<int:id_>", methods=["PATCH"])
+def api_atualizar(recurso, id_):
+    tabela, id_col, campos = recurso_api(recurso)
+    dados = request.get_json() or {}
+    mudancas = {col: dados[campo] for campo, col in campos.items() if campo in dados}
+    db = get_db()
+    buscar_api(db, tabela, id_col, campos, id_)
+    if mudancas:
+        try:
+            db.execute(
+                f"UPDATE {tabela} SET {', '.join(c + ' = ?' for c in mudancas)} WHERE {id_col} = ?",
+                [*mudancas.values(), id_])
+            db.commit()
+        except sqlite3.IntegrityError as erro:
+            return jsonify({"erro": str(erro)}), 400
+    return buscar_api(db, tabela, id_col, campos, id_)
+
+
+@app.route("/api/<recurso>/<int:id_>", methods=["DELETE"])
+def api_remover(recurso, id_):
+    tabela, id_col, campos = recurso_api(recurso)
+    db = get_db()
+    buscar_api(db, tabela, id_col, campos, id_)
+    try:
+        db.execute(f"DELETE FROM {tabela} WHERE {id_col} = ?", (id_,))
+        db.commit()
+    except sqlite3.IntegrityError as erro:
+        return jsonify({"erro": str(erro)}), 409
     return "", 204
 
 

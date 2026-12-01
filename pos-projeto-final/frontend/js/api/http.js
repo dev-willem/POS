@@ -1,4 +1,8 @@
-export const URL_BASE = "http://localhost:3000";
+// Backend escolhido com ?api=flask (API Flask + SQLite) ou ?api=json (JSON Server); fica salvo no navegador.
+// Sem escolha, usa o JSON Server.
+const escolha = new URLSearchParams(location.search).get("api");
+if (escolha) localStorage.setItem("api", escolha);
+export const URL_BASE = localStorage.getItem("api") === "flask" ? "/api" : "http://localhost:3000";
 
 // Erro de comunicacao com a API. A mensagem ja e legivel para o usuario.
 export class ErroApi extends Error {
@@ -21,7 +25,7 @@ export async function requisicao(caminho, { metodo = "GET", corpo } = {}) {
     try {
         resposta = await fetch(`${URL_BASE}${caminho}`, opcoes);
     } catch {
-        throw new ErroApi(`Não foi possível se comunicar com a API (${URL_BASE}). Verifique se o JSON Server está em execução.`);
+        throw new ErroApi(`Não foi possível se comunicar com a API (${URL_BASE}). Verifique se o servidor da API está em execução.`);
     }
 
     if (!resposta.ok) {
