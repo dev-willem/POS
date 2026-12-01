@@ -1,8 +1,5 @@
-// Backend escolhido com ?api=flask (API Flask + SQLite) ou ?api=json (JSON Server); fica salvo no navegador.
-// Sem escolha, usa o JSON Server.
-const escolha = new URLSearchParams(location.search).get("api");
-if (escolha) localStorage.setItem("api", escolha);
-export const URL_BASE = localStorage.getItem("api") === "flask" ? "/api" : "http://localhost:3000";
+// API Flask + SQLite, servida pelo mesmo servidor da interface
+export const URL_BASE = "/api";
 
 // Erro de comunicacao com a API. A mensagem ja e legivel para o usuario.
 export class ErroApi extends Error {

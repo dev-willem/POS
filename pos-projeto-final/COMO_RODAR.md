@@ -68,16 +68,9 @@ O banco `banco.db` é criado automaticamente na primeira execução. Para parar 
 
 > Não abra os arquivos `.html` com duplo clique: a interface usa módulos JavaScript, que só funcionam servidos pelo Flask.
 
-## 7. Escolha o backend da interface
+## 7. Backend
 
-A interface funciona com dois backends. A escolha fica salva no navegador; para trocar, abra a página com o parâmetro `?api=`:
-
-| Backend | Como usar | Onde ficam os dados |
-| --- | --- | --- |
-| **Flask + SQLite** | abra <http://127.0.0.1:5000/?api=flask> (basta o `python app.py` do passo 6) | `banco.db` |
-| **JSON Server** (padrão) | abra <http://127.0.0.1:5000/?api=json> e suba a API em outro terminal: `npm install` (1ª vez) e `npm run api` (exige Node.js 22.12+) | `db.json` |
-
-Os dois bancos são independentes: o que é cadastrado em um não aparece no outro.
+A interface conversa apenas com a API Flask (rotas `/api/...`), que grava no SQLite (`banco.db`). Não é preciso Node.js nem JSON Server.
 
 ## 8. Teste rápido na interface
 
@@ -106,7 +99,7 @@ Rotas `GET` também podem ser abertas direto no navegador, ex.: <http://127.0.0.
 
 ## Próximas vezes
 
-Só é preciso repetir os passos 3, 4 (apenas a linha `venv\Scripts\activate`) e 6 (e `npm run api` se usar o JSON Server).
+Só é preciso repetir os passos 3, 4 (apenas a linha `venv\Scripts\activate`) e 6.
 
 ## Problemas comuns
 
@@ -116,4 +109,4 @@ Só é preciso repetir os passos 3, 4 (apenas a linha `venv\Scripts\activate`) e
 | Erro de execução de scripts ao ativar o venv | Veja a nota do passo 4 |
 | `ModuleNotFoundError: No module named 'flask'` | O venv não está ativo (falta o `(venv)`); ative e rode o `pip install` de novo |
 | Porta 5000 em uso | Feche o outro programa que usa a porta, ou o terminal antigo onde o servidor ainda roda |
-| Quero zerar os dados | Flask: pare o servidor e apague `banco.db`. JSON Server: `git checkout db.json` |
+| Quero zerar os dados | pare o servidor e apague `banco.db` |
